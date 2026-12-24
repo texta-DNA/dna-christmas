@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A message in 92 nt</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7faf5;color:#222;font-family:system-ui,sans-serif;text-align:center}
+main{width:min(94vw,640px);padding:20px 0}
+.row{display:flex;justify-content:center;gap:6px;margin-bottom:6px}
+.cw{width:18.5%;max-width:104px;height:48px;padding:0;border:1px solid #97c459;border-radius:8px;background:#eaf3de;font:600 clamp(13px,3.6vw,18px) monospace;cursor:pointer}
+.ground{gap:4px}
+.ground .cw{flex:1 1 0;min-width:0;max-width:76px;font-size:clamp(11px,2.9vw,16px);background:#fcebeb;border-color:#f09595}
+.cw.on,.ground .cw.on{background:#3b6d11;color:#fff;font:24px Georgia,serif}
+.ground .cw.on{background:#a32d2d}
+.A{color:#3b6d11}.C{color:#185fa5}.G{color:#854f0b}.T{color:#a32d2d}
+#star{font-size:30px;color:#999}
+#star.lit{color:#d99a00}
+.key{display:inline-grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding:10px 16px;margin-bottom:6px;background:#ead7c3;font:14px monospace}
+#go{padding:10px 18px;border:1px solid #888;border-radius:8px;background:#fff;color:#222;font-size:16px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<div id="star" aria-hidden="true">★</div>
+<div id="tree"></div>
+<div class="key"><span>A 00</span><span>C 01</span><span>G 10</span><span>T 11</span></div>
+<div id="ground" class="row ground"></div>
+<p id="out" aria-live="polite">92 nt, unread</p>
+<button id="go">Sequence the tree</button>
+</main>
+<script>
+const msg='MERRY CHRISTMASZORIONAK', $=id=>document.getElementById(id);
+const bits=c=>c.charCodeAt(0).toString(2).padStart(8,'0');
+const dna=c=>bits(c).match(/../g).map(b=>'ACGT'[parseInt(b,2)]).join('');
+const cells=[]; let k=0, timer=null;
+function set(x,on){
+  x.on=on;
+  x.b.className='cw'+(on?' on':'');
+  x.b.innerHTML=on?(x.c===' '?'❄':x.c):[...dna(x.c)].map(n=>`<span class="${n}">${n}</span>`).join('');
+  x.b.setAttribute('aria-label',on?(x.c===' '?'space':x.c):'Decode '+dna(x.c));
+}
+function done(){
+  const all=cells.every(x=>x.on);
+  $('star').className=all?'lit':'';
+  $('go').textContent=all?'Write it back to DNA':'Sequence the tree';
+  if(all)$('out').textContent='Merry Christmas! Zorionak! Read back with 0 errors.';
+  return all;
+}
+function add(row){
+  const x={c:msg[k++],b:document.createElement('button'),on:false};
+  x.b.onclick=()=>{
+    if(timer)return;
+    set(x,!x.on);
+    if(!done())$('out').textContent=dna(x.c)+' → '+bits(x.c)+' → '+(x.c===' '?'space':x.c);
+  };
+  cells.push(x); row.appendChild(x.b); set(x,false);
+}
+for(let r=1;r<=5;r++){
+  const row=document.createElement('div');
+  row.className='row';
+  for(let j=0;j<r;j++)add(row);
+  $('tree').appendChild(row);
+}
+while(k<msg.length)add($('ground'));
+$('go').onclick=()=>{
+  if(timer)return;
+  if(cells.every(x=>x.on)){
+    cells.forEach(x=>set(x,false)); done();
+    $('out').textContent='92 nt, unread';
+    return;
+  }
+  const todo=cells.filter(x=>!x.on);
+  $('go').textContent='Sequencing…';
+  $('out').textContent='Basecalling…';
+  timer=setInterval(()=>{
+    set(todo.shift(),true);
+    if(!todo.length){clearInterval(timer);timer=null;done();}
+  },150);
+};
+</script>
+</body>
+</html>
